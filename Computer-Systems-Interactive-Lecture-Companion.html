@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Computer Systems &amp; Assembly Language — Interactive Lecture Companion</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink: '#0B1220',
+          panel: '#111A2E',
+          panel2: '#16223B',
+          line: '#26334F',
+          amber: '#F2A93B',
+          teal: '#33C9B0',
+          blue: '#4E8CFF',
+          rose: '#F2607B'
+        },
+        fontFamily: {
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
+          sans: ['"Inter"', 'ui-sans-serif', 'system-ui', 'sans-serif']
+        }
+      }
+    }
+  }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  html, body { background:#0B1220; }
+  body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+  .code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  ::-webkit-scrollbar { width:10px; height:10px; }
+  ::-webkit-scrollbar-track { background:#0B1220; }
+  ::-webkit-scrollbar-thumb { background:#26334F; border-radius:8px; }
+  .circuit-bg {
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(78,140,255,0.18) 1px, transparent 0);
+    background-size: 28px 28px;
+  }
+  .fade-in { animation: fadein .35s ease both; }
+  @keyframes fadein { from { opacity:0; transform: translateY(6px);} to {opacity:1; transform:none;} }
+  .pulse-ring { animation: pulsering 1.6s ease-out infinite; }
+  @keyframes pulsering { 0%{box-shadow:0 0 0 0 rgba(51,201,176,0.45);} 70%{box-shadow:0 0 0 10px rgba(51,201,176,0);} 100%{box-shadow:0 0 0 0 rgba(51,201,176,0);} }
+  .badge-pop { animation: badgepop .4s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes badgepop { from{ transform:scale(.5); opacity:0;} to{ transform:scale(1); opacity:1;} }
+</style>
+</head>
+<body class="text-slate-100 min-h-screen circuit-bg">
+<div id="root"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "htm": "https://esm.sh/htm@3.1.1"
+  }
+}
+</script>
+
+<script type="module">
+import React from "react";
+import { createRoot } from "react-dom/client";
+import htm from "htm";
+
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+const html = htm.bind(React.createElement);
+const STORAGE_KEY = "iclc-progress-v1";
+
+/* =========================================================================
+   CONTENT DATA
+   Source: "Day1.pptx" (Programming Languages) and "1.ppt" / Null & Lobur,
+   Computer Organization and Architecture, Chapter 1 — Introduction.
+   ========================================================================= */
+
+const LESSON_1 = {
+  id: "l1",
+  title: "Programming Languages & Language Levels",
+  subtitle: "From 0s and 1s to human-readable code",
+  color: "blue",
+  sections: [
+    {
+      id: "l1-s1",
+      kind: "concept",
+      title: "What Is Computer Programming?",
+      body: [
+        "**Computer Programming** is the process of writing a set of instructions that tell a computer what to do. That set of instructions is called a **program**, and the people who write it are **programmers**.",
+        "Just like people communicate using languages such as Filipino, English, or Cebuano, programmers communicate with the computer using **programming languages** — for example COBOL, Pascal, C, BASIC, and Assembly Language."
+      ],
+      application: "Every app, website, or embedded system you'll build as a Computer Engineer starts as a program written in one of these languages."
+    },
+    {
+      id: "l1-s2",
+      kind: "concept",
+      title: "Three Levels of Programming Languages",
+      body: [
+        "Programming languages exist on a spectrum: some are very close to the hardware (hard for humans, easy for machines), and some are close to human language (easy for humans, more work for the machine to translate).",
+        "The three levels we'll walk through are: **(1) Machine Language, (2) Assembly Language, (3) High-Level Languages.**"
+      ]
+    },
+    {
+      id: "l1-s3",
+      kind: "concept",
+      title: "Level 1 — Machine Language",
+      body: [
+        "Inside a computer, tiny electronic switches represent data as **off (0)** or **on (1)**. Because a computer can only understand these two states, the earliest programmers had to write instructions using nothing but combinations of 0s and 1s.",
+        "Instructions written this way are called **machine code**."
+      ],
+      example: {
+        label: "Figure 1.1 — A program in machine code",
+        code: "0100\n001101 100000 001101 110001\n00101 10001 10000\n01110\n111001\n111001 001 11000 001\n11000\n0011100\n100010 00110"
+      },
+      application: "Machine code is the *only* language a processor directly executes — every other language eventually gets translated down to this."
+    },
+    {
+      id: "l1-s4",
+      kind: "activity",
+      title: "Quick Check — Machine Language",
+      activity: {
+        type: "truefalse",
+        id: "act-l1-machine-tf",
+        question: "Machine code instructions are written using memory-aid abbreviations like ADD or MUL.",
+        answer: false,
+        explanation: "That's Assembly Language, not machine code. Machine code uses only 0s and 1s — no mnemonics at all. Programming directly in machine code is tedious and highly error-prone, which is exactly why assembly language was invented."
+      }
+    },
+    {
+      id: "l1-s5",
+      kind: "concept",
+      title: "Level 2 — Assembly Language",
+      body: [
+        "**Assembly language** makes a programmer's job easier by allowing **mnemonics** — memory aids, usually short alphabetic abbreviations — in place of raw 0s and 1s. For example, `ADD` represents an add operation and `MUL` represents a multiply operation.",
+        "Programs written in assembly still need to be converted into machine code. That conversion is done by a program called an **assembler**."
+      ],
+      example: {
+        label: "Figure 1.2 — A program in assembly language",
+        code: "main proc pay\n    mov ax, dseg\n    mov ax, 0b00h\n    add ax, dx\n    mov a1, b1\n    mul b1, ax\n    mov b1, 04h"
+      },
+      application: "Assembly is still used today for time-critical routines, device drivers, and interrupt handlers — anywhere you need to control the hardware precisely."
+    },
+    {
+      id: "l1-s6",
+      kind: "activity",
+      title: "Predict — Translating Assembly",
+      activity: {
+        type: "mc",
+        id: "act-l1-assembler",
+        question: "Which program converts assembly language instructions into machine code (0s and 1s)?",
+        options: ["A compiler", "An interpreter", "An assembler", "An operating system"],
+        answer: 2,
+        explanation: "An assembler is a dedicated program whose only job is to translate mnemonic assembly instructions into the raw machine code the processor executes."
+      }
+    },
+    {
+      id: "l1-s7",
+      kind: "concept",
+      title: "Level 3 — High-Level Languages",
+      body: [
+        "**High-level languages** let programmers write instructions that look much more like English. Because the processor still only understands 0s and 1s, high-level code needs either an **interpreter** (translates and runs line-by-line, while the program executes) or a **compiler** (translates the *entire* program into machine code before it runs)."
+      ]
+    },
+    {
+      id: "l1-s8",
+      kind: "activity",
+      title: "Match the Translator to Its Job",
+      activity: {
+        type: "matching",
+        id: "act-l1-translators",
+        instruction: "Match each translator to what it actually does.",
+        pairs: [
+          { left: "Assembler", right: "Converts assembly mnemonics into machine code" },
+          { left: "Interpreter", right: "Translates and runs high-level code line by line, as it executes" },
+          { left: "Compiler", right: "Translates the entire high-level program into machine code before running it" }
+        ],
+        explanation: "All three exist for the same reason: the processor only understands machine code, so anything written above that level needs a translator."
+      }
+    },
+    {
+      id: "l1-s9",
+      kind: "concept",
+      title: "3a. Procedure-Oriented High-Level Languages",
+      body: [
+        "In **procedure-oriented** languages, the focus is on *how* to accomplish a task. The programmer instructs the computer step-by-step, from start to finish, and controls the exact order the computer processes those instructions.",
+        "COBOL, BASIC, Pascal, and C are popular procedure-oriented languages."
+      ],
+      example: {
+        label: "Figure 1.3 — A payroll program in BASIC",
+        code: 'input "Enter Name"; name$\ninput "Enter Hours"; hours\ninput "Enter Rate"; rate\ngross = hours * rate\nfwt = 0.2 * gross\nsocsec = 0.07 * gross\nstate = 0.06 * gross\nnet = gross - fwt - socsec - state\nprint name$, net\nend'
+      }
+    },
+    {
+      id: "l1-s10",
+      kind: "activity",
+      title: "Apply It — Run the Payroll Program",
+      activity: {
+        type: "calc",
+        id: "act-l1-payroll",
+        question: "Using the BASIC program above: an employee worked 40 hours at a rate of 20 (currency units) per hour. gross = hours × rate. fwt = 0.2×gross, socsec = 0.07×gross, state = 0.06×gross, and net = gross − fwt − socsec − state. What is the employee's NET pay?",
+        answer: 340,
+        tolerance: 1,
+        unit: "",
+        explanation: "gross = 40 × 20 = 800. fwt = 0.2×800 = 160. socsec = 0.07×800 = 56. state = 0.06×800 = 48. net = 800 − 160 − 56 − 48 = 536... check again: 800-160=640, 640-56=584, 584-48=536.",
+        // NOTE: explanation recalculated below in code with real numbers to stay accurate
+      }
+    },
+    {
+      id: "l1-s11",
+      kind: "concept",
+      title: "3b. Object-Oriented / Event-Driven Languages",
+      body: [
+        "In **object-oriented / event-driven** languages, the focus shifts to *objects* in the interface (like buttons and scroll bars) and the *events* (like clicking or scrolling) that happen when a user interacts with them.",
+        "Visual Basic, Java, and C# are examples. In Visual Basic, dragging a button onto a form takes seconds — the real programming work is writing what happens *when* that button is clicked."
+      ],
+      example: {
+        label: "Figure 1.4 — Visual Basic: ending the app when an Exit button is clicked",
+        code: "Private Sub cmdExit_Click()\n    End\nEnd Sub"
+      }
+    },
+    {
+      id: "l1-s12",
+      kind: "activity",
+      title: "Quick Check — Event-Driven Programming",
+      activity: {
+        type: "truefalse",
+        id: "act-l1-eventdriven-tf",
+        question: "In an event-driven language, code always runs top-to-bottom in a fixed order, regardless of what the user does.",
+        answer: false,
+        explanation: "The whole point of event-driven programming is the opposite: which code runs, and when, depends on which UI object the user interacts with (click, scroll, double-click, etc.), not a fixed top-to-bottom order."
+      }
+    },
+    {
+      id: "l1-s13",
+      kind: "activity",
+      title: "Order the Levels",
+      activity: {
+        type: "ordering",
+        id: "act-l1-order",
+        instruction: "Arrange these language levels from CLOSEST TO HARDWARE to CLOSEST TO HUMAN LANGUAGE.",
+        items: ["Machine Language", "Assembly Language", "High-Level Language"],
+        explanation: "Machine language is raw 0s and 1s (closest to hardware). Assembly adds human-readable mnemonics on top of that. High-level languages read almost like English (closest to human language) but need a compiler or interpreter to run."
+      }
+    },
+    {
+      id: "l1-s14",
+      kind: "concept",
+      title: "Why Assembly Language Still Matters",
+      body: [
+        "Studying assembly language reveals things high-level languages hide from you:",
+        "• How a program interfaces with the processor, operating system, and BIOS.",
+        "• How data is represented and stored in memory and on external devices.",
+        "• How the processor accesses and executes instructions, and how instructions access data.",
+        "• How a program accesses external devices."
+      ]
+    },
+    {
+      id: "l1-s15",
+      kind: "concept",
+      title: "Practical Reasons to Use Assembly Language",
+      body: [
+        "• A program written in assembly typically needs **less memory and less execution time** than the same program in a high-level language.",
+        "• Assembly gives a programmer the ability to do highly technical tasks that would be difficult or impossible in a high-level language.",
+        "• Most new applications are built in high-level languages (easier to write and maintain) — but time-critical sections are often **recoded in assembly**.",
+        "• Resident programs and interrupt service routines (which handle input/output) are almost always written in assembly."
+      ],
+      application: "This is why device drivers, real-time firmware, and performance-critical inner loops often still contain hand-written assembly."
+    },
+    {
+      id: "l1-s16",
+      kind: "activity",
+      title: "Lesson 1 Concept Check",
+      activity: {
+        type: "mc",
+        id: "act-l1-concept-1",
+        question: "A software team needs to squeeze an interrupt-handling routine into the smallest possible memory and the fastest possible execution time. Which language level is the BEST fit for this specific routine?",
+        options: ["High-level language, because it's easier to maintain", "Assembly language, because it minimizes memory and execution time", "Machine language, because no translator is needed at all", "Any language — the compiler will optimize it equally well"],
+        answer: 1,
+        explanation: "Assembly gives fine-grained control with far less overhead than a high-level language, which is exactly why time-critical and interrupt-handling code is so often written or recoded in assembly."
+      }
+    }
+  ],
+  finalActivityIds: []
+};
+
+const LESSON_2 = {
+  id: "l2",
+  title: "Computer Organization & Architecture",
+  subtitle: "From units of measure to the von Neumann model",
+  color: "teal",
+  sections: [
+    {
+      id: "l2-s1",
+      kind: "concept",
+      title: "Why Study Computer Organization & Architecture?",
+      body: [
+        "Four reasons this course matters for a Computer Engineer:",
+        "• Design better programs — including system software like compilers, operating systems, and device drivers.",
+        "• Optimize program behavior.",
+        "• Evaluate (benchmark) computer system performance.",
+        "• Understand time, space, and price tradeoffs."
+      ]
+    },
+    {
+      id: "l2-s2",
+      kind: "concept",
+      title: "Organization vs. Architecture",
+      body: [
+        "**Computer organization** covers the *physical* aspects of a system — circuit design, control signals, memory types. It answers: *How does a computer work?*",
+        "**Computer architecture** covers the *logical* aspects as seen by the programmer — instruction sets, instruction formats, data types, addressing modes. It answers: *How do I design a computer?*"
+      ]
+    },
+    {
+      id: "l2-s3",
+      kind: "activity",
+      title: "Sort: Organization or Architecture?",
+      activity: {
+        type: "matching",
+        id: "act-l2-orgarch",
+        instruction: "Match each example to the concept it belongs to.",
+        pairs: [
+          { left: "Circuit design", right: "Computer Organization" },
+          { left: "Instruction set design", right: "Computer Architecture" },
+          { left: "Types of memory chips used", right: "Computer Organization" },
+          { left: "Addressing modes available to a programmer", right: "Computer Architecture" }
+        ],
+        explanation: "Organization = the physical 'how it's built.' Architecture = the logical 'what the programmer sees and can use.'"
+      }
+    },
+    {
+      id: "l2-s4",
+      kind: "activity",
+      title: "Predict — Hardware/Software Equivalence",
+      activity: {
+        type: "truefalse",
+        id: "act-l2-equiv-tf",
+        question: "Principle of Equivalence of Hardware and Software: assuming speed isn't a concern, anything done in software could also be done in hardware, and vice versa.",
+        answer: true,
+        explanation: "This is the actual principle from the lesson. It's a foundational idea in computer engineering — the split between 'hardware' and 'software' is often an engineering and cost decision, not a fundamental limit."
+      }
+    },
+    {
+      id: "l2-s5",
+      kind: "diagram",
+      title: "The Three Basic Computer Components",
+      body: [
+        "At the most basic level, a computer is a device made of three pieces working together. Click each block to see what it does."
+      ],
+      diagram: {
+        id: "diag-l2-basic3",
+        parts: [
+          { id: "proc", label: "Processor", desc: "Interprets and executes program instructions — the 'brain' of the system." },
+          { id: "mem", label: "Memory", desc: "Stores both data and programs while they're in use." },
+          { id: "io", label: "I/O Mechanism", desc: "Transfers data to and from the outside world (keyboard, disk, network, display, etc.)." }
+        ]
+      }
+    },
+    {
+      id: "l2-s6",
+      kind: "concept",
+      title: "Units of Measure: Capacity",
+      body: [
+        "Storage capacity is described with metric-style prefixes. In computing, these are usually powers of 2 that are close to — but not exactly — the same-named powers of 10:",
+        "• Kilo- (K) ≈ 1 thousand → 2¹⁰ = 1,024",
+        "• Mega- (M) ≈ 1 million → 2²⁰ = 1,048,576",
+        "• Giga- (G) ≈ 1 billion → 2³⁰",
+        "• Tera- (T) ≈ 1 trillion → 2⁴⁰",
+        "• Peta- (P) ≈ 1 quadrillion → 2⁵⁰",
+        "1 Byte is the basic unit of storage. Main memory (RAM) is usually measured in MB or GB; disk storage in GB or TB."
+      ]
+    },
+    {
+      id: "l2-s7",
+      kind: "activity",
+      title: "Calculate — Capacity Units",
+      activity: {
+        type: "calc",
+        id: "act-l2-kb-calc",
+        question: "Using the computing definition (1KB = 2¹⁰ bytes), how many BYTES are in 2 KB?",
+        answer: 2048,
+        tolerance: 0,
+        unit: "bytes",
+        explanation: "1 KB = 1,024 bytes, so 2 KB = 2 × 1,024 = 2,048 bytes."
+      }
+    },
+    {
+      id: "l2-s8",
+      kind: "concept",
+      title: "Units of Measure: Time & Space",
+      body: [
+        "Smaller-than-one quantities use these prefixes:",
+        "• Milli- (m) = 1 thousandth = 10⁻³ — hard disk access times are often 10–20 milliseconds.",
+        "• Micro- (µ) = 1 millionth = 10⁻⁶ — circuits on chips are measured in microns (micrometers).",
+        "• Nano- (n) = 1 billionth = 10⁻⁹ — main memory access times are often 50–70 nanoseconds.",
+        "• Pico- (p) = 1 trillionth = 10⁻¹²",
+        "• Femto- (f) = 1 quadrillionth = 10⁻¹⁵"
+      ],
+      application: "Notice the pattern: RAM (nanoseconds) is roughly 1,000× faster to access than a hard disk (milliseconds) — this speed gap is exactly why computers use caches and RAM instead of reading everything straight from disk."
+    },
+    {
+      id: "l2-s9",
+      kind: "activity",
+      title: "Match the Prefix to Its Real-World Example",
+      activity: {
+        type: "matching",
+        id: "act-l2-prefix-match",
+        instruction: "Match each measurement to what it's typically used for.",
+        pairs: [
+          { left: "Milliseconds (ms)", right: "Hard disk drive access time" },
+          { left: "Nanoseconds (ns)", right: "Main memory (RAM) access time" },
+          { left: "Microns (µm)", right: "Size of circuits on a computer chip" }
+        ],
+        explanation: "Bigger time units (ms) tend to describe slower, mechanical operations like a spinning disk; smaller units (ns) describe fast electronic operations like RAM access."
+      }
+    },
+    {
+      id: "l2-s10",
+      kind: "concept",
+      title: "Reading a Real System Spec Sheet",
+      body: [
+        "A computer ad might list: **Hertz (Hz)** = clock cycles per second — processor speed is measured in MHz or GHz. **Cache** (L1/L2) is small, very fast temporary memory, faster than regular RAM. **RAM** access time is independent of where the data physically sits. **ATA** describes how a hard disk connects to the system. **PCI** is a dedicated bus for add-on cards (video, sound, modem). **USB** is a self-configuring ('plug and play') serial interface. A monitor's **refresh rate** is how many times per second the image repaints, and its **dot pitch** affects how sharp the image looks."
+      ]
+    },
+    {
+      id: "l2-s11",
+      kind: "activity",
+      title: "Spec Sheet Vocabulary Check",
+      activity: {
+        type: "matching",
+        id: "act-l2-spec-match",
+        instruction: "Match each spec-sheet term to what it actually measures or means.",
+        pairs: [
+          { left: "GHz", right: "Processor clock speed (cycles per second)" },
+          { left: "L1 / L2 Cache", right: "Small, very fast temporary memory near the processor" },
+          { left: "RPM", right: "Rotational speed of a hard disk" },
+          { left: "Dot pitch", right: "How sharp/clear a monitor's image looks" }
+        ],
+        explanation: "Being able to read a spec sheet is a core computer-organization skill — every term maps to a physical property of the system."
+      }
+    },
+    {
+      id: "l2-s12",
+      kind: "activity",
+      title: "Calculate — Cycle Time",
+      activity: {
+        type: "calc",
+        id: "act-l2-cycletime",
+        question: "Cycle time is the reciprocal of clock frequency. A system bus operates at 100 MHz (100,000,000 cycles/second). What is its cycle time, in NANOSECONDS? (Round to 1 decimal place.)",
+        answer: 10,
+        tolerance: 0.2,
+        unit: "ns",
+        explanation: "cycle time = 1 ÷ frequency = 1 ÷ 100,000,000 s = 0.00000001 s = 10 nanoseconds. (Compare: a 133 MHz bus has a cycle time of about 7.52 ns — a faster bus means a shorter cycle time.)"
+      }
+    },
+    {
+      id: "l2-s13",
+      kind: "concept",
+      title: "Historical Development of Computing",
+      body: [
+        "Computing history is usually split into generations by the technology of the era:",
+        "• **Generation Zero — Mechanical (1642–1945):** Pascal's Calculating Clock and Pascaline, Babbage's Difference Engine (and his unbuilt Analytical Engine), Hollerith's punched-card tabulators (used well into the 1970s).",
+        "• **First Generation — Vacuum Tubes (1945–1953):** the Atanasoff-Berry Computer, ENIAC (Mauchly & Eckert, 1946), the IBM 650 (first mass-produced computer, 1955).",
+        "• **Second Generation — Transistors (1954–1965):** IBM 7094 and 1401, DEC PDP-1, UNIVAC 1100.",
+        "• **Third Generation — Integrated Circuits (1965–1980):** IBM 360, DEC PDP-8/PDP-11, the Cray-1 supercomputer.",
+        "• **Fourth Generation — VLSI (1980–present):** Very-large-scale integration (10,000+ components per chip) enabled the microprocessor, starting with the 4-bit Intel 4004, later the 8080/8086/8088 — which sparked personal computing."
+      ]
+    },
+    {
+      id: "l2-s14",
+      kind: "activity",
+      title: "Order the Generations",
+      activity: {
+        type: "ordering",
+        id: "act-l2-generations",
+        instruction: "Arrange these computing generations in chronological order (earliest first).",
+        items: ["Mechanical Calculating Machines", "Vacuum Tube Computers", "Transistorized Computers", "Integrated Circuit Computers", "VLSI Computers"],
+        explanation: "Mechanical (1642–1945) → Vacuum Tubes (1945–1953) → Transistors (1954–1965) → Integrated Circuits (1965–1980) → VLSI (1980–present). Each generation is defined by a leap in the underlying switching technology."
+      }
+    },
+    {
+      id: "l2-s15",
+      kind: "concept",
+      title: "Moore's Law & Rock's Law",
+      body: [
+        "**Moore's Law** (Gordon Moore, Intel founder, 1965): the density of transistors on a chip doubles roughly every 18 months (the original 1965 statement said every year).",
+        "**Rock's Law** (Arthur Rock, Intel financier): the cost of the capital equipment needed to build semiconductors doubles roughly every four years. A chip plant that cost about $12,000 in 1968 cost over $2.5 billion by 2005.",
+        "These two laws pull in opposite directions — chips keep getting cheaper to *use* even as they get wildly more expensive to *manufacture*. For Moore's Law to keep holding, something about Rock's Law eventually has to give (or vice versa) — nobody can say for certain which one runs out first."
+      ]
+    },
+    {
+      id: "l2-s16",
+      kind: "activity",
+      title: "Predict — Applying Moore's Law",
+      activity: {
+        type: "mc",
+        id: "act-l2-moore",
+        question: "A chip has about 1 million transistors today. Using the contemporary version of Moore's Law (density doubles every 18 months), roughly how many transistors would a similar chip have after 18 months?",
+        options: ["About 1 million (no change)", "About 1.5 million", "About 2 million", "About 10 million"],
+        answer: 2,
+        explanation: "Moore's Law describes doubling roughly every 18 months, so 1 million transistors would become roughly 2 million — not a modest bump, a doubling."
+      }
+    },
+    {
+      id: "l2-s17",
+      kind: "diagram",
+      title: "The Computer Level Hierarchy",
+      body: [
+        "Writing complex programs uses a 'divide and conquer' approach — and complex computer systems do the same thing through layers of **virtual machines**. Each layer is an abstraction of the layer below it; machines at each level call on lower levels to do the actual work. Click each level to see what happens there."
+      ],
+      diagram: {
+        id: "diag-l2-levels",
+        vertical: true,
+        parts: [
+          { id: "lvl6", label: "Level 6 — User Level", desc: "Program execution and the user interface. The level we're most familiar with as end users." },
+          { id: "lvl5", label: "Level 5 — High-Level Language Level", desc: "Where we write programs in languages like C, Pascal, Lisp, and Java." },
+          { id: "lvl4", label: "Level 4 — Assembly Language Level", desc: "Works on assembly produced from Level 5, plus instructions written directly at this level." },
+          { id: "lvl3", label: "Level 3 — System Software Level", desc: "Controls executing processes and protects system resources. Assembly instructions often pass through here unchanged." },
+          { id: "lvl2", label: "Level 2 — Machine Level (ISA)", desc: "Also called the Instruction Set Architecture level — instructions specific to the machine's architecture. No compiler, interpreter, or assembler is needed here." },
+          { id: "lvl1", label: "Level 1 — Control Level", desc: "A control unit decodes and executes instructions and moves data through the system. Control units can be microprogrammed or hardwired." },
+          { id: "lvl0", label: "Level 0 — Digital Logic Level", desc: "Actual digital circuits — gates and wires — that implement the mathematical logic used by every level above." }
+        ]
+      }
+    },
+    {
+      id: "l2-s18",
+      kind: "activity",
+      title: "Order the Levels",
+      activity: {
+        type: "ordering",
+        id: "act-l2-levels-order",
+        instruction: "Arrange the levels from MOST abstract (closest to the user) to LEAST abstract (closest to raw hardware).",
+        items: ["User Level", "High-Level Language Level", "Assembly Language Level", "System Software Level", "Machine Level (ISA)", "Control Level", "Digital Logic Level"],
+        explanation: "User → High-Level Language → Assembly Language → System Software → Machine (ISA) → Control → Digital Logic. Every level is an abstraction built on top of the one below it, all the way down to physical gates and wires."
+      }
+    },
+    {
+      id: "l2-s19",
+      kind: "concept",
+      title: "The von Neumann Model",
+      body: [
+        "On the ENIAC, all 'programming' happened at the digital logic level — literally moving plugs and wires. A new hardware configuration was needed for every new problem, and reconfiguring it could take skilled technicians many days.",
+        "Mathematician **John von Neumann** is credited with the idea of the **stored-program computer** — a computer whose *program*, not just its data, is stored in memory. Systems built this way are called **von Neumann Architecture** systems, and it's still the dominant model today.",
+        "A von Neumann system has three hardware components: a **CPU**, a **main memory system**, and an **I/O system** — plus the ability to process instructions sequentially, using a single data path between the CPU and memory known as the **von Neumann bottleneck**."
+      ]
+    },
+    {
+      id: "l2-s20",
+      kind: "simulation",
+      title: "Simulate — The Fetch-Decode-Execute Cycle",
+      body: [
+        "Every von Neumann system runs the same basic cycle to execute one instruction. Step through it below."
+      ],
+      simulation: {
+        id: "sim-fde",
+        steps: [
+          { title: "1. Fetch", desc: "The control unit fetches the next instruction from memory, using the program counter to know where it is." },
+          { title: "2. Decode", desc: "The instruction is decoded into a form the ALU (Arithmetic Logic Unit) can understand." },
+          { title: "3. Fetch Operands", desc: "Any data the instruction needs is fetched from memory and placed into registers inside the CPU." },
+          { title: "4. Execute", desc: "The ALU executes the instruction and places the result in a register or back in memory." }
+        ]
+      }
+    },
+    {
+      id: "l2-s21",
+      kind: "activity",
+      title: "Quick Check — von Neumann Bottleneck",
+      activity: {
+        type: "mc",
+        id: "act-l2-bottleneck",
+        question: "What is the 'von Neumann bottleneck'?",
+        options: [
+          "The limited number of instructions a CPU can store",
+          "The single data path shared between the CPU and main memory",
+          "The maximum clock speed of any von Neumann machine",
+          "The cost of building a stored-program computer"
+        ],
+        answer: 1,
+        explanation: "Because a classic von Neumann machine has just one path between the CPU and memory, both instructions and data have to take turns using it — that shared, single path is the bottleneck."
+      }
+    },
+    {
+      id: "l2-s22",
+      kind: "concept",
+      title: "Beyond von Neumann",
+      body: [
+        "Conventional stored-program computers have had many incremental upgrades over the years (specialized buses, floating-point units, caches). But truly enormous jumps in computing power usually require stepping outside the classic von Neumann model — most commonly by adding more processors.",
+        "Timeline: dual processors (late 1960s) → 32-processor supercomputers (1970s) → 1,000-processor systems (1980s) → IBM's Blue Gene, over 1 million processors (announced 1999).",
+        "Other non-von-Neumann approaches include **DNA computing** (Leonard Adleman, 1994 — used DNA to solve a small 'traveling salesman' problem) and **quantum computing**. Both are still far from mainstream, everyday use."
+      ]
+    },
+    {
+      id: "l2-s23",
+      kind: "activity",
+      title: "Lesson 2 Concept Check",
+      activity: {
+        type: "truefalse",
+        id: "act-l2-final-tf",
+        question: "Adding more processors is the ONLY way to go beyond the limits of a classic von Neumann machine.",
+        answer: false,
+        explanation: "It's one common approach (parallel processing), but the lesson also mentions DNA computers, quantum computers, and dataflow systems as other non-von-Neumann directions — though it's still unclear which, if any, will define the next generation of computing."
+      }
+    }
+  ]
+};
+
+// Correct arithmetic for the payroll calculation activity (overrides the draft value above)
+LESSON_1.sections.find(s => s.id === "l1-s10").activity.explanation =
+  "gross = 40 × 20 = 800. fwt = 0.2 × 800 = 160. socsec = 0.07 × 800 = 56. state = 0.06 × 800 = 48. net = 800 − 160 − 56 − 48 = 536.";
+LESSON_1.sections.find(s => s.id === "l1-s10").activity.answer = 536;
+
+const LESSONS = [LESSON_1, LESSON_2];
+
+const FINAL_CHECK = {
+  id: "final",
+  title: "Final Knowledge Check",
+  items: [
+    { type: "mc", id: "fc-1", question: "Which language level requires NO compiler, interpreter, or assembler to run?", options: ["High-level language", "Assembly language", "Machine language", "Scripting language"], answer: 2, explanation: "Machine language is what the processor executes directly — nothing needs to translate it further." },
+    { type: "truefalse", id: "fc-2", question: "A compiler translates a program line-by-line while it runs, the same way an interpreter does.", answer: false, explanation: "That describes an interpreter. A compiler translates the ENTIRE program into machine code before execution begins." },
+    { type: "mc", id: "fc-3", question: "Computer architecture (as opposed to organization) is best described as:", options: ["The physical circuit design of the machine", "The logical view of the system as seen by the programmer (instruction sets, data types, addressing modes)", "The brand of processor used", "The cooling system design"], answer: 1, explanation: "Architecture is the logical/programmer-facing view; organization is the physical implementation." },
+    { type: "calc", id: "fc-4", question: "How many bytes are in 4 MB, using 1 MB = 2^20 bytes = 1,048,576 bytes?", answer: 4194304, tolerance: 0, unit: "bytes", explanation: "4 × 1,048,576 = 4,194,304 bytes." },
+    { type: "mc", id: "fc-5", question: "Which access time is more typical of main memory (RAM), not a hard disk?", options: ["10–20 milliseconds", "50–70 nanoseconds", "1–2 seconds", "3–4 microns"], answer: 1, explanation: "RAM access is measured in nanoseconds; hard disk access is measured in the much slower milliseconds." },
+    { type: "ordering", id: "fc-6", instruction: "Order these computing generations from earliest to latest.", items: ["Vacuum Tube Computers", "Transistorized Computers", "Integrated Circuit Computers", "VLSI Computers"], explanation: "Vacuum tubes (1945–53) → transistors (1954–65) → integrated circuits (1965–80) → VLSI (1980–present)." },
+    { type: "mc", id: "fc-7", question: "In the Computer Level Hierarchy, which level is closest to raw hardware?", options: ["User Level", "High-Level Language Level", "Digital Logic Level", "System Software Level"], answer: 2, explanation: "Digital Logic Level (Level 0) is actual gates and wires — the physical foundation everything else is built on." },
+    { type: "truefalse", id: "fc-8", question: "A classic von Neumann machine has separate, independent data paths for instructions and data, so there's no bottleneck.", answer: false, explanation: "The opposite is true — a single shared data path between CPU and memory is exactly what creates the 'von Neumann bottleneck.'" },
+    { type: "mc", id: "fc-9", question: "Which best explains why a team might hand-write part of a program in assembly language instead of a high-level language?", options: ["Assembly is easier to read and maintain", "The section is time-critical and assembly reduces memory/execution time", "Assembly requires no assembler", "High-level languages can't be compiled"], answer: 1, explanation: "This is a direct, practical reason from the lesson: time-critical sections are sometimes recoded in assembly for speed and smaller memory footprint." },
+    { type: "calc", id: "fc-10", question: "A processor bus runs at 200 MHz. What is its cycle time, in nanoseconds?", answer: 5, tolerance: 0.2, unit: "ns", explanation: "cycle time = 1 ÷ frequency = 1 ÷ 200,000,000 s = 5 nanoseconds." }
+  ]
+};
+
+const REVIEW_TERMS = [
+  { term: "Machine Language", def: "Instructions written purely as 0s and 1s; the only language a processor directly executes." },
+  { term: "Assembly Language", def: "Uses mnemonics (e.g. ADD, MUL) in place of raw binary; translated to machine code by an assembler." },
+  { term: "Compiler", def: "Translates an entire high-level program into machine code before it runs." },
+  { term: "Interpreter", def: "Translates and runs high-level code line by line, while the program executes." },
+  { term: "Computer Organization", def: "The physical aspects of a system — circuit design, control signals, memory types." },
+  { term: "Computer Architecture", def: "The logical aspects seen by the programmer — instruction sets, data types, addressing modes." },
+  { term: "Von Neumann Bottleneck", def: "The single shared data path between the CPU and main memory in a classic stored-program computer." },
+  { term: "Fetch-Decode-Execute Cycle", def: "Fetch the instruction → decode it → fetch its operands → execute it. Repeats for every instruction." },
+  { term: "Moore's Law", def: "Transistor density on a chip roughly doubles every 18 months." },
+  { term: "Rock's Law", def: "The cost of semiconductor manufacturing equipment roughly doubles every four years." }
+];
+
+const REVIEW_FORMULAS = [
+  { name: "Cycle Time", formula: "cycle time = 1 ÷ clock frequency", example: "100 MHz → 1 ÷ 100,000,000 = 10 ns" },
+  { name: "Kilobyte (computing)", formula: "1 KB = 2¹⁰ = 1,024 bytes", example: "2 KB = 2,048 bytes" },
+  { name: "Megabyte (computing)", formula: "1 MB = 2²⁰ = 1,048,576 bytes", example: "4 MB = 4,194,304 bytes" }
+];
+
+const REVIEW_MISTAKES = [
+  "Mixing up Computer Organization (physical/hardware) with Computer Architecture (logical/programmer view).",
+  "Thinking a compiler translates line-by-line like an interpreter — a compiler translates the whole program first.",
+  "Forgetting that computing prefixes (K, M, G...) are powers of 2, not exact powers of 10.",
+  "Assuming more processors is the only way beyond von Neumann — DNA and quantum computing are other directions.",
+  "Confusing which is faster: RAM access is nanoseconds; hard disk access is milliseconds — about 1,000× slower."
+];
+
+/* =========================================================================
+   LOCAL STORAGE HELPERS
+   ========================================================================= */
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+function saveProgress(state) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function defaultProgress() {
+  return {
+    mode: "selfpaced",
+    route: "home",
+    lessonId: null,
+    sectionIndex: 0,
+    activities: {},     // activityId -> {correct, attempts, completed}
+    completedSections: {}, // sectionId -> true
+    finalCheck: { done: false, score: 0, total: FINAL_CHECK.items.length },
+    xp: 0
+  };
+}
+
+/* =========================================================================
+   SMALL UI PRIMITIVES
+   ========================================================================= */
+
+function Badge({ children, tone = "blue" }) {
+  const tones = {
+    blue: "bg-blue/15 text-blue border-blue/30",
+    teal: "bg-teal/15 text-teal border-teal/30",
+    amber: "bg-amber/15 text-amber border-amber/30",
+    rose: "bg-rose/15 text-rose border-rose/30",
+    slate: "bg-slate-500/15 text-slate-300 border-slate-500/30"
+  };
+  return html`<span className=${"inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border " + tones[tone]}>${children}</span>`;
+}
+
+function Button({ children, onClick, variant = "primary", disabled = false, className = "" }) {
+  const base = "px-5 py-2.5 rounded-lg font-semibold text-sm transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed";
+  const variants = {
+    primary: "bg-teal text-ink hover:brightness-110 active:scale-[0.98] shadow-lg shadow-teal/10",
+    secondary: "bg-panel2 text-slate-200 border border-line hover:border-teal/50 hover:text-teal",
+    ghost: "text-slate-400 hover:text-slate-100",
+    amber: "bg-amber text-ink hover:brightness-110 active:scale-[0.98] shadow-lg shadow-amber/10"
+  };
+  return html`<button className=${base + " " + variants[variant] + " " + className} onClick=${onClick} disabled=${disabled}>${children}</button>`;
+}
+
+function ProgressBar({ pct, tone = "teal" }) {
+  const tones = { teal: "bg-teal", blue: "bg-blue", amber: "bg-amber" };
+  return html`
+    <div className="w-full h-2 bg-panel2 rounded-full overflow-hidden border border-line">
+      <div className=${"h-full " + tones[tone] + " transition-all duration-500"} style=${{ width: pct + "%" }}></div>
+    </div>
+  `;
+}
+
+function Card({ children, className = "" }) {
+  return html`<div className=${"bg-panel border border-line rounded-2xl p-6 md:p-8 shadow-xl " + className}>${children}</div>`;
+}
+
+function renderBodyLine(line, i) {
+  // supports **bold** simple markdown
+  const parts = line.split(/(\*\*[^*]+\*\*)/g).map((p, idx) => {
+    if (p.startsWith("**") && p.endsWith("**")) {
+      return html`<strong key=${idx} className="text-slate-50 font-semibold">${p.slice(2, -2)}</strong>`;
+    }
+    return p;
+  });
+  const isBullet = line.trim().startsWith("•");
+  return html`<p key=${i} className=${"text-slate-300 leading-relaxed " + (isBullet ? "pl-4" : "") + (i > 0 ? " mt-3" : "")}>${parts}</p>`;
+}
+
+function CodeBlock({ label, code }) {
+  return html`
+    <div className="mt-4 rounded-xl overflow-hidden border border-line">
+      <div className="bg-panel2 px-4 py-2 text-xs text-slate-400 border-b border-line">${label}</div>
+      <pre className="code text-teal text-sm p-4 bg-[#0c1526] overflow-x-auto whitespace-pre">${code}</pre>
+    </div>
+  `;
+}
+
+function FeedbackPanel({ correct, explanation, onRevealRequired, revealed, onReveal }) {
+  if (onRevealRequired && !revealed) {
+    return html`
+      <div className="mt-4">
+        <${Button} variant="amber" onClick=${onReveal}>Reveal Answer &amp; Discuss</${Button}>
+        <p className="text-xs text-slate-500 mt-2">Lecture Mode: pause here for class discussion before revealing.</p>
+      </div>
+    `;
+  }
+  return html`
+    <div className=${"mt-4 rounded-xl p-4 border fade-in " + (correct ? "bg-teal/10 border-teal/30" : "bg-rose/10 border-rose/30")}>
+      <div className=${"font-bold mb-1 " + (correct ? "text-teal" : "text-rose")}>${correct ? "✓ Correct!" : "Not quite."}</div>
+      <p className="text-slate-300 text-sm leading-relaxed">${explanation}</p>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   ACTIVITY COMPONENTS
+   Each activity component calls onResult(correct:boolean) once, and again
+   only if the student retries (self-paced only).
+   ========================================================================= */
+
+function MultipleChoiceActivity({ activity, onResult, lectureMode, prior }) {
+  const [selected, setSelected] = useState(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const isTF = activity.type === "truefalse";
+  const options = isTF ? ["True", "False"] : activity.options;
+  const correctIndex = isTF ? (activity.answer ? 0 : 1) : activity.answer;
+
+  const submit = () => {
+    if (selected === null) return;
+    setSubmitted(true);
+    const correct = selected === correctIndex;
+    onResult(correct);
+    if (!lectureMode) setRevealed(true);
+  };
+
+  const retry = () => { setSelected(null); setSubmitted(false); setRevealed(false); };
+
+  return html`
+    <div>
+      <p className="text-lg text-slate-100 font-medium mb-4">${activity.question}</p>
+      <div className="grid gap-2.5">
+        ${options.map((opt, idx) => {
+          let stateClasses = "border-line hover:border-blue/50 bg-panel2";
+          if (submitted && revealed) {
+            if (idx === correctIndex) stateClasses = "border-teal bg-teal/10";
+            else if (idx === selected) stateClasses = "border-rose bg-rose/10";
+            else stateClasses = "border-line bg-panel2 opacity-50";
+          } else if (selected === idx) {
+            stateClasses = "border-blue bg-blue/10";
+          }
+          return html`
+            <button
+              key=${idx}
+              disabled=${submitted && revealed}
+              onClick=${() => !submitted && setSelected(idx)}
+              className=${"text-left px-4 py-3 rounded-xl border-2 transition-all text-slate-200 " + stateClasses}>
+              <span className="code text-xs text-slate-500 mr-2">${String.fromCharCode(65 + idx)}</span>${opt}
+            </button>
+          `;
+        })}
+      </div>
+      ${!submitted ? html`<${Button} className="mt-4" onClick=${submit} disabled=${selected === null}>Submit Answer</${Button}>` : null}
+      ${submitted ? html`
+        <${FeedbackPanel}
+          correct=${selected === correctIndex}
+          explanation=${activity.explanation}
+          onRevealRequired=${lectureMode}
+          revealed=${revealed}
+          onReveal=${() => setRevealed(true)} />
+      ` : null}
+      ${submitted && revealed && selected !== correctIndex ? html`<${Button} variant="secondary" className="mt-3" onClick=${retry}>Try Again</${Button}>` : null}
+    </div>
+  `;
+}
+
+function MatchingActivity({ activity, onResult, lectureMode, prior }) {
+  const shuffledRight = useMemo(() => {
+    const arr = activity.pairs.map((p, i) => ({ text: p.right, idx: i }));
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }, [activity.id]);
+
+  const [selectedLeft, setSelectedLeft] = useState(null);
+  const [matches, setMatches] = useState({}); // leftIdx -> rightIdx chosen
+  const [wrongFlash, setWrongFlash] = useState(null);
+  const [done, setDone] = useState(false);
+  const [reported, setReported] = useState(false);
+
+  const total = activity.pairs.length;
+  const correctCount = Object.keys(matches).filter(k => Number(k) === matches[k]).length;
+
+  const pickRight = (rightIdx) => {
+    if (selectedLeft === null || done) return;
+    const isCorrect = selectedLeft === rightIdx;
+    if (isCorrect) {
+      const next = { ...matches, [selectedLeft]: rightIdx };
+      setMatches(next);
+      setSelectedLeft(null);
+      if (Object.keys(next).length === total) {
+        setDone(true);
+        if (!reported) { onResult(true); setReported(true); }
+      }
+    } else {
+      setWrongFlash(rightIdx);
+      setTimeout(() => setWrongFlash(null), 500);
+    }
+  };
+
+  return html`
+    <div>
+      <p className="text-slate-300 mb-4">${activity.instruction}</p>
+      <div className="grid md:grid-cols-2 gap-3">
+        <div className="space-y-2">
+          ${activity.pairs.map((p, idx) => {
+            const matched = matches[idx] !== undefined;
+            return html`
+              <button key=${idx}
+                disabled=${matched}
+                onClick=${() => setSelectedLeft(idx)}
+                className=${"w-full text-left px-4 py-3 rounded-xl border-2 transition-all text-sm font-medium " +
+                  (matched ? "border-teal bg-teal/10 text-teal" : selectedLeft === idx ? "border-blue bg-blue/10 text-slate-100" : "border-line bg-panel2 text-slate-200 hover:border-blue/40")}>
+                ${p.left} ${matched ? "✓" : ""}
+              </button>
+            `;
+          })}
+        </div>
+        <div className="space-y-2">
+          ${shuffledRight.map((r) => {
+            const matchedLeftIdx = Object.keys(matches).find(k => matches[k] === r.idx);
+            const isMatched = matchedLeftIdx !== undefined;
+            const isWrong = wrongFlash === r.idx;
+            return html`
+              <button key=${r.idx}
+                disabled=${isMatched}
+                onClick=${() => pickRight(r.idx)}
+                className=${"w-full text-left px-4 py-3 rounded-xl border-2 transition-all text-sm " +
+                  (isMatched ? "border-teal bg-teal/10 text-teal" : isWrong ? "border-rose bg-rose/10 text-rose" : "border-line bg-panel2 text-slate-300 hover:border-blue/40")}>
+                ${r.text}
+              </button>
+            `;
+          })}
+        </div>
+      </div>
+      <p className="text-xs text-slate-500 mt-3">${Object.keys(matches).length} / ${total} matched</p>
+      ${done ? html`<${FeedbackPanel} correct=${true} explanation=${activity.explanation} onRevealRequired=${false} revealed=${true} />` : null}
+    </div>
+  `;
+}
+
+function OrderingActivity({ activity, onResult, lectureMode, prior }) {
+  const initial = useMemo(() => {
+    const arr = [...activity.items];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }, [activity.id]);
+
+  const [order, setOrder] = useState(initial);
+  const [submitted, setSubmitted] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [correct, setCorrect] = useState(false);
+
+  const move = (idx, dir) => {
+    if (submitted) return;
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= order.length) return;
+    const next = [...order];
+    [next[idx], next[newIdx]] = [next[newIdx], next[idx]];
+    setOrder(next);
+  };
+
+  const submit = () => {
+    const isCorrect = order.every((item, i) => item === activity.items[i]);
+    setSubmitted(true);
+    setCorrect(isCorrect);
+    onResult(isCorrect);
+    if (!lectureMode) setRevealed(true);
+  };
+
+  const retry = () => { setOrder(initial); setSubmitted(false); setRevealed(false); };
+
+  return html`
+    <div>
+      <p className="text-slate-300 mb-4">${activity.instruction}</p>
+      <div className="space-y-2">
+        ${order.map((item, idx) => html`
+          <div key=${item} className=${"flex items-center justify-between gap-3 px-4 py-3 rounded-xl border-2 " +
+            (submitted && revealed ? (item === activity.items[idx] ? "border-teal bg-teal/10" : "border-rose bg-rose/10") : "border-line bg-panel2")}>
+            <span className="flex items-center gap-3 text-slate-200 text-sm font-medium">
+              <span className="code text-xs text-slate-500 w-5">${idx + 1}</span>${item}
+            </span>
+            ${!submitted ? html`
+              <span className="flex gap-1">
+                <button onClick=${() => move(idx, -1)} className="w-7 h-7 rounded-md bg-panel hover:bg-line text-slate-400 hover:text-teal text-xs">▲</button>
+                <button onClick=${() => move(idx, 1)} className="w-7 h-7 rounded-md bg-panel hover:bg-line text-slate-400 hover:text-teal text-xs">▼</button>
+              </span>
+            ` : null}
+          </div>
+        `)}
+      </div>
+      ${!submitted ? html`<${Button} className="mt-4" onClick=${submit}>Submit Order</${Button}>` : null}
+      ${submitted ? html`
+        <${FeedbackPanel} correct=${correct} explanation=${activity.explanation} onRevealRequired=${lectureMode} revealed=${revealed} onReveal=${() => setRevealed(true)} />
+      ` : null}
+      ${submitted && revealed && !correct ? html`<${Button} variant="secondary" className="mt-3" onClick=${retry}>Try Again</${Button}>` : null}
+    </div>
+  `;
+}
+
+function CalculationActivity({ activity, onResult, lectureMode, prior }) {
+  const [value, setValue] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [correct, setCorrect] = useState(false);
+
+  const submit = () => {
+    const num = parseFloat(value);
+    const tol = activity.tolerance || 0;
+    const isCorrect = !isNaN(num) && Math.abs(num - activity.answer) <= tol;
+    setSubmitted(true);
+    setCorrect(isCorrect);
+    onResult(isCorrect);
+    if (!lectureMode) setRevealed(true);
+  };
+
+  const retry = () => { setValue(""); setSubmitted(false); setRevealed(false); };
+
+  return html`
+    <div>
+      <p className="text-lg text-slate-100 font-medium mb-4">${activity.question}</p>
+      <div className="flex items-center gap-2 flex-wrap">
+        <input
+          type="number"
+          value=${value}
+          disabled=${submitted}
+          onChange=${(e) => setValue(e.target.value)}
+          placeholder="Your answer"
+          className="bg-panel2 border-2 border-line focus:border-blue outline-none rounded-lg px-4 py-2.5 text-slate-100 w-48 code disabled:opacity-60" />
+        ${activity.unit ? html`<span className="text-slate-400 text-sm">${activity.unit}</span>` : null}
+      </div>
+      ${!submitted ? html`<${Button} className="mt-4" onClick=${submit} disabled=${value === ""}>Submit Answer</${Button}>` : null}
+      ${submitted ? html`
+        <${FeedbackPanel} correct=${correct} explanation=${activity.explanation} onRevealRequired=${lectureMode} revealed=${revealed} onReveal=${() => setRevealed(true)} />
+      ` : null}
+      ${submitted && revealed && !correct ? html`<${Button} variant="secondary" className="mt-3" onClick=${retry}>Try Again</${Button}>` : null}
+    </div>
+  `;
+}
+
+function ActivityRenderer({ activity, onResult, lectureMode, prior }) {
+  if (activity.type === "mc" || activity.type === "truefalse") {
+    return html`<${MultipleChoiceActivity} activity=${activity} onResult=${onResult} lectureMode=${lectureMode} prior=${prior} />`;
+  }
+  if (activity.type === "matching") {
+    return html`<${MatchingActivity} activity=${activity} onResult=${onResult} lectureMode=${lectureMode} prior=${prior} />`;
+  }
+  if (activity.type === "ordering") {
+    return html`<${OrderingActivity} activity=${activity} onResult=${onResult} lectureMode=${lectureMode} prior=${prior} />`;
+  }
+  if (activity.type === "calc") {
+    return html`<${CalculationActivity} activity=${activity} onResult=${onResult} lectureMode=${lectureMode} prior=${prior} />`;
+  }
+  return null;
+}
+
+/* =========================================================================
+   DIAGRAM COMPONENT (click-to-reveal)
+   ========================================================================= */
+
+function ClickDiagram({ diagram }) {
+  const [openId, setOpenId] = useState(diagram.parts[0].id);
+  const active = diagram.parts.find(p => p.id === openId);
+  return html`
+    <div className="mt-5">
+      <div className=${diagram.vertical ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
+        ${diagram.parts.map(p => html`
+          <button key=${p.id}
+            onClick=${() => setOpenId(p.id)}
+            className=${"px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all text-left " +
+              (openId === p.id ? "border-teal bg-teal/10 text-teal" : "border-line bg-panel2 text-slate-300 hover:border-blue/40")}>
+            ${p.label}
+          </button>
+        `)}
+      </div>
+      ${active ? html`
+        <div className="mt-4 bg-panel2 border border-line rounded-xl p-4 fade-in">
+          <div className="text-teal font-bold text-sm mb-1">${active.label}</div>
+          <div className="text-slate-300 text-sm leading-relaxed">${active.desc}</div>
+        </div>
+      ` : null}
+    </div>
+  `;
+}
+
+/* =========================================================================
+   FETCH-DECODE-EXECUTE SIMULATION
+   ========================================================================= */
+
+function FDESimulation({ steps, sandbox }) {
+  const [step, setStep] = useState(0);
+  const [running, setRunning] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    if (running) {
+      timerRef.current = setInterval(() => {
+        setStep(s => {
+          if (s >= steps.length - 1) { setRunning(false); return 0; }
+          return s + 1;
+        });
+      }, 1400);
+    }
+    return () => clearInterval(timerRef.current);
+  }, [running]);
+
+  return html`
+    <div className="mt-5">
+      <div className="grid grid-cols-4 gap-2">
+        ${steps.map((s, idx) => html`
+          <div key=${idx} className=${"rounded-xl border-2 px-2 py-4 text-center transition-all " +
+            (idx === step ? "border-teal bg-teal/10 pulse-ring" : idx < step ? "border-line bg-panel2 opacity-50" : "border-line bg-panel2")}>
+            <div className=${"text-xs font-bold " + (idx === step ? "text-teal" : "text-slate-500")}>${s.title}</div>
+          </div>
+        `)}
+      </div>
+      <div className="mt-4 bg-panel2 border border-line rounded-xl p-4 min-h-[70px] fade-in" key=${step}>
+        <p className="text-slate-300 text-sm leading-relaxed">${steps[step].desc}</p>
+      </div>
+      <div className="flex gap-2 mt-4 flex-wrap">
+        <${Button} variant="secondary" onClick=${() => { setRunning(false); setStep(s => Math.max(0, s - 1)); }}>◀ Prev</${Button}>
+        <${Button} onClick=${() => { setRunning(false); setStep(s => (s + 1) % steps.length); }}>Step ▶</${Button}>
+        <${Button} variant=${running ? "amber" : "secondary"} onClick=${() => setRunning(r => !r)}>${running ? "⏸ Pause" : "▶ Run Cycle"}</${Button}>
+        <${Button} variant="ghost" onClick=${() => { setRunning(false); setStep(0); }}>Reset</${Button}>
+      </div>
+      ${sandbox ? html`<p className="text-xs text-slate-500 mt-3">This is a free sandbox — nothing here is graded.</p>` : null}
+    </div>
+  `;
+}
+
+/* =========================================================================
+   SECTION RENDERER
+   ========================================================================= */
+
+function Section({ section, progress, onResult, lectureMode }) {
+  const priorForId = (id) => progress.activities[id] && progress.activities[id].completed;
+  return html`
+    <div className="fade-in" key=${section.id}>
+      <h3 className="text-2xl md:text-3xl font-bold text-slate-50 mb-4">${section.title}</h3>
+      ${section.body ? section.body.map((l, i) => renderBodyLine(l, i)) : null}
+      ${section.example ? html`<${CodeBlock} label=${section.example.label} code=${section.example.code} />` : null}
+      ${section.application ? html`
+        <div className="mt-4 bg-blue/10 border border-blue/25 rounded-xl px-4 py-3">
+          <div className="text-blue text-xs font-bold uppercase tracking-wide mb-1">Computer Engineering Application</div>
+          <p className="text-slate-300 text-sm">${section.application}</p>
+        </div>
+      ` : null}
+      ${section.diagram ? html`<${ClickDiagram} diagram=${section.diagram} />` : null}
+      ${section.simulation ? html`<${FDESimulation} steps=${section.simulation.steps} />` : null}
+      ${section.activity ? html`
+        <div className="mt-6 pt-6 border-t border-line">
+          <${ActivityRenderer}
+            activity=${section.activity}
+            lectureMode=${lectureMode}
+            prior=${priorForId(section.activity.id)}
+            onResult=${(correct) => onResult(section.activity.id, correct)} />
+        </div>
+      ` : null}
+    </div>
+  `;
+}
+
+/* =========================================================================
+   LESSON VIEW
+   ========================================================================= */
+
+function LessonView({ lesson, progress, setProgress, lectureMode, onExit }) {
+  const idx = progress.sectionIndex;
+  const section = lesson.sections[idx];
+  const total = lesson.sections.length;
+
+  const markComplete = (secId) => {
+    setProgress(p => ({ ...p, completedSections: { ...p.completedSections, [secId]: true } }));
+  };
+
+  const onResult = (activityId, correct) => {
+    setProgress(p => {
+      const prevAttempts = (p.activities[activityId] && p.activities[activityId].attempts) || 0;
+      return {
+        ...p,
+        xp: correct && !(p.activities[activityId] && p.activities[activityId].completed) ? p.xp + 10 : p.xp,
+        activities: {
+          ...p.activities,
+          [activityId]: { correct, completed: true, attempts: prevAttempts + 1 }
+        }
+      };
+    });
+  };
+
+  useEffect(() => { markComplete(section.id); }, [section.id]);
+
+  const goto = (newIdx) => {
+    if (newIdx < 0 || newIdx >= total) return;
+    setProgress(p => ({ ...p, sectionIndex: newIdx, lessonId: lesson.id }));
+  };
+
+  const completedCount = lesson.sections.filter(s => progress.completedSections[s.id]).length;
+  const pct = Math.round((completedCount / total) * 100);
+
+  return html`
+    <div className="max-w-3xl mx-auto">
+      <div className="flex items-center justify-between mb-3">
+        <button onClick=${onExit} className="text-slate-500 hover:text-teal text-sm flex items-center gap-1">← All Lessons</button>
+        <${Badge} tone=${lesson.color === "blue" ? "blue" : "teal"}>${lectureMode ? "Lecture Mode" : "Self-Paced"}</${Badge}>
+      </div>
+      <div className="mb-6">
+        <div className="flex justify-between items-center mb-2">
+          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wide">${lesson.title} · Section ${idx + 1} of ${total}</span>
+          <span className="text-xs text-slate-500">${pct}% complete</span>
+        </div>
+        <${ProgressBar} pct=${pct} tone=${lesson.color === "blue" ? "blue" : "teal"} />
+      </div>
+
+      <${Card}>
+        <${Section} section=${section} progress=${progress} onResult=${onResult} lectureMode=${lectureMode} />
+      </${Card}>
+
+      <div className="flex items-center justify-between mt-6 gap-3">
+        <${Button} variant="secondary" onClick=${() => goto(idx - 1)} disabled=${idx === 0}>◀ Previous</${Button}>
+        <div className="flex gap-1.5 flex-wrap justify-center">
+          ${lesson.sections.map((s, i) => html`
+            <button key=${s.id} onClick=${() => goto(i)}
+              className=${"w-2.5 h-2.5 rounded-full transition-all " +
+                (i === idx ? "bg-teal w-6" : progress.completedSections[s.id] ? "bg-teal/50" : "bg-line")}></button>
+          `)}
+        </div>
+        ${idx < total - 1
+          ? html`<${Button} onClick=${() => goto(idx + 1)}>Next ▶</${Button}>`
+          : html`<${Button} onClick=${onExit}>Finish Lesson ✓</${Button}>`}
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   EXPLORE MODE
+   ========================================================================= */
+
+const PREFIXES = [
+  { name: "Kilo (K)", bytes: Math.pow(2, 10) },
+  { name: "Mega (M)", bytes: Math.pow(2, 20) },
+  { name: "Giga (G)", bytes: Math.pow(2, 30) },
+  { name: "Tera (T)", bytes: Math.pow(2, 40) }
+];
+
+function UnitConverterExplore() {
+  const [amount, setAmount] = useState(1);
+  const [prefixIdx, setPrefixIdx] = useState(1);
+  const bytes = amount * PREFIXES[prefixIdx].bytes;
+  return html`
+    <${Card}>
+      <h3 className="text-xl font-bold text-slate-50 mb-1">Capacity Unit Converter</h3>
+      <p className="text-slate-400 text-sm mb-5">Explore how storage prefixes scale. Not graded — just play with the numbers.</p>
+      <div className="flex flex-wrap gap-4 items-end">
+        <div>
+          <label className="text-xs text-slate-500 block mb-1">Amount</label>
+          <input type="number" min="0" value=${amount} onChange=${e => setAmount(parseFloat(e.target.value) || 0)}
+            className="bg-panel2 border-2 border-line focus:border-teal outline-none rounded-lg px-4 py-2.5 text-slate-100 w-32 code" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500 block mb-1">Prefix</label>
+          <div className="flex gap-2 flex-wrap">
+            ${PREFIXES.map((p, i) => html`
+              <button key=${p.name} onClick=${() => setPrefixIdx(i)}
+                className=${"px-3 py-2 rounded-lg border-2 text-sm font-semibold " + (i === prefixIdx ? "border-teal bg-teal/10 text-teal" : "border-line bg-panel2 text-slate-300")}>
+                ${p.name}
+              </button>
+            `)}
+          </div>
+        </div>
+      </div>
+      <div className="mt-5 bg-panel2 border border-line rounded-xl p-5">
+        <div className="text-xs text-slate-500 mb-1">Result</div>
+        <div className="text-2xl font-bold text-teal code">${bytes.toLocaleString()} bytes</div>
+      </div>
+    </${Card}>
+  `;
+}
+
+function CycleTimeExplore() {
+  const [mhz, setMhz] = useState(100);
+  const ns = mhz > 0 ? (1 / (mhz * 1_000_000)) * 1_000_000_000 : 0;
+  return html`
+    <${Card}>
+      <h3 className="text-xl font-bold text-slate-50 mb-1">Cycle Time Calculator</h3>
+      <p className="text-slate-400 text-sm mb-5">Drag to change clock frequency and watch cycle time respond.</p>
+      <label className="text-xs text-slate-500 block mb-2">Frequency: <span className="text-teal font-bold code">${mhz} MHz</span></label>
+      <input type="range" min="1" max="1000" value=${mhz} onChange=${e => setMhz(parseFloat(e.target.value))} className="w-full accent-teal" />
+      <div className="mt-5 bg-panel2 border border-line rounded-xl p-5">
+        <div className="text-xs text-slate-500 mb-1">Cycle Time</div>
+        <div className="text-2xl font-bold text-teal code">${ns.toFixed(3)} ns</div>
+      </div>
+    </${Card}>
+  `;
+}
+
+function ExploreView({ onExit }) {
+  return html`
+    <div className="max-w-3xl mx-auto">
+      <button onClick=${onExit} className="text-slate-500 hover:text-teal text-sm mb-4 flex items-center gap-1">← Back</button>
+      <h2 className="text-3xl font-bold text-slate-50 mb-1">Explore Sandbox</h2>
+      <p className="text-slate-400 mb-6">Nothing here is graded. Play with the variables and build intuition.</p>
+      <div className="space-y-6">
+        <${UnitConverterExplore} />
+        <${CycleTimeExplore} />
+        <${Card}>
+          <h3 className="text-xl font-bold text-slate-50 mb-1">Fetch-Decode-Execute Sandbox</h3>
+          <p className="text-slate-400 text-sm mb-1">Step or auto-run the cycle freely.</p>
+          <${FDESimulation} steps=${LESSON_2.sections.find(s => s.id === "l2-s20").simulation.steps} sandbox=${true} />
+        </${Card}>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   FINAL CHECK VIEW
+   ========================================================================= */
+
+function FinalCheckView({ progress, setProgress, onExit }) {
+  const [idx, setIdx] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const item = FINAL_CHECK.items[idx];
+  const total = FINAL_CHECK.items.length;
+  const finished = idx >= total;
+
+  const record = (correct) => {
+    setAnswers(a => ({ ...a, [item.id]: correct }));
+  };
+
+  const next = () => {
+    if (idx + 1 >= total) {
+      const score = Object.values({ ...answers }).filter(Boolean).length;
+      setProgress(p => ({ ...p, finalCheck: { done: true, score, total } }));
+    }
+    setIdx(i => i + 1);
+  };
+
+  if (finished) {
+    const score = Object.values(answers).filter(Boolean).length;
+    const pct = Math.round((score / total) * 100);
+    return html`
+      <div className="max-w-2xl mx-auto text-center">
+        <${Card}>
+          <div className="text-6xl mb-4 badge-pop">${pct >= 80 ? "🏆" : pct >= 50 ? "🎯" : "📘"}</div>
+          <h2 className="text-3xl font-bold text-slate-50 mb-2">Results: ${score} / ${total}</h2>
+          <p className="text-slate-400 mb-6">${pct}% — ${pct >= 80 ? "Excellent work!" : pct >= 50 ? "Solid grasp — review the tricky spots below." : "Worth another pass through the lessons before moving on."}</p>
+          <${ProgressBar} pct=${pct} tone="amber" />
+          <div className="flex gap-3 justify-center mt-6">
+            <${Button} variant="secondary" onClick=${() => { setIdx(0); setAnswers({}); }}>Retake</${Button}>
+            <${Button} onClick=${onExit}>Back to Home</${Button}>
+          </div>
+        </${Card}>
+      </div>
+    `;
+  }
+
+  return html`
+    <div className="max-w-2xl mx-auto">
+      <button onClick=${onExit} className="text-slate-500 hover:text-teal text-sm mb-4 flex items-center gap-1">← Exit</button>
+      <div className="mb-4">
+        <div className="flex justify-between items-center mb-2">
+          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Final Knowledge Check · Question ${idx + 1} of ${total}</span>
+        </div>
+        <${ProgressBar} pct=${(idx / total) * 100} tone="amber" />
+      </div>
+      <${Card}>
+        <${ActivityRenderer} activity=${item} lectureMode=${false} onResult=${record} />
+        <div className="mt-6 pt-4 border-t border-line flex justify-end">
+          <${Button} onClick=${next} disabled=${answers[item.id] === undefined}>${idx + 1 === total ? "See Results" : "Next Question ▶"}</${Button}>
+        </div>
+      </${Card}>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   QUICK REVIEW VIEW
+   ========================================================================= */
+
+function ReviewView({ onExit }) {
+  return html`
+    <div className="max-w-3xl mx-auto">
+      <button onClick=${onExit} className="text-slate-500 hover:text-teal text-sm mb-4 flex items-center gap-1">← Back</button>
+      <h2 className="text-3xl font-bold text-slate-50 mb-6">Quick Review</h2>
+
+      <${Card} className="mb-6">
+        <h3 className="text-lg font-bold text-teal mb-4">Key Terms</h3>
+        <div className="grid gap-3">
+          ${REVIEW_TERMS.map(t => html`
+            <div key=${t.term} className="border-b border-line pb-3 last:border-0 last:pb-0">
+              <div className="font-semibold text-slate-100 text-sm">${t.term}</div>
+              <div className="text-slate-400 text-sm mt-0.5">${t.def}</div>
+            </div>
+          `)}
+        </div>
+      </${Card}>
+
+      <${Card} className="mb-6">
+        <h3 className="text-lg font-bold text-blue mb-4">Key Formulas</h3>
+        <div className="grid gap-3">
+          ${REVIEW_FORMULAS.map(f => html`
+            <div key=${f.name} className="bg-panel2 rounded-xl p-4 border border-line">
+              <div className="font-semibold text-slate-100 text-sm mb-1">${f.name}</div>
+              <div className="code text-teal text-sm">${f.formula}</div>
+              <div className="text-slate-500 text-xs mt-1">e.g. ${f.example}</div>
+            </div>
+          `)}
+        </div>
+      </${Card}>
+
+      <${Card}>
+        <h3 className="text-lg font-bold text-rose mb-4">Common Mistakes to Avoid</h3>
+        <ul className="space-y-2">
+          ${REVIEW_MISTAKES.map((m, i) => html`
+            <li key=${i} className="flex gap-2 text-sm text-slate-300"><span className="text-rose">⚠</span>${m}</li>
+          `)}
+        </ul>
+      </${Card}>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   HOME VIEW
+   ========================================================================= */
+
+function HomeView({ progress, setProgress, goRoute, goLesson }) {
+  const totalSections = LESSONS.reduce((a, l) => a + l.sections.length, 0);
+  const completedSections = Object.keys(progress.completedSections).length;
+  const overallPct = Math.round((completedSections / totalSections) * 100);
+
+  return html`
+    <div className="max-w-4xl mx-auto">
+      <div className="text-center mb-10">
+        <${Badge} tone="amber">Interactive Lecture Companion</${Badge}>
+        <h1 className="text-4xl md:text-5xl font-extrabold text-slate-50 mt-4 mb-3 tracking-tight">Computer Systems &amp; Assembly Language</h1>
+        <p className="text-slate-400 max-w-xl mx-auto">From programming language levels to the von Neumann model — read, predict, answer, and explore alongside the lecture.</p>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-4 mb-8">
+        <button onClick=${() => setProgress(p => ({ ...p, mode: "lecture" }))}
+          className=${"text-left p-5 rounded-2xl border-2 transition-all " + (progress.mode === "lecture" ? "border-teal bg-teal/10" : "border-line bg-panel hover:border-teal/40")}>
+          <div className="font-bold text-slate-50 mb-1">🎓 Lecture Mode</div>
+          <p className="text-sm text-slate-400">For the instructor to drive during class. Answers require a "Reveal" click so the class can discuss first.</p>
+        </button>
+        <button onClick=${() => setProgress(p => ({ ...p, mode: "selfpaced" }))}
+          className=${"text-left p-5 rounded-2xl border-2 transition-all " + (progress.mode === "selfpaced" ? "border-teal bg-teal/10" : "border-line bg-panel hover:border-teal/40")}>
+          <div className="font-bold text-slate-50 mb-1">🧑‍💻 Self-Paced Mode</div>
+          <p className="text-sm text-slate-400">For independent review. Instant feedback, retries, hints, and free navigation.</p>
+        </button>
+      </div>
+
+      <div className="mb-8">
+        <div className="flex justify-between items-center mb-2">
+          <span className="text-sm font-semibold text-slate-300">Overall Progress</span>
+          <span className="text-sm text-slate-500">${completedSections} / ${totalSections} sections · ${progress.xp} XP</span>
+        </div>
+        <${ProgressBar} pct=${overallPct} />
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-5 mb-8">
+        ${LESSONS.map(lesson => {
+          const done = lesson.sections.filter(s => progress.completedSections[s.id]).length;
+          const pct = Math.round((done / lesson.sections.length) * 100);
+          return html`
+            <button key=${lesson.id} onClick=${() => goLesson(lesson.id)}
+              className="text-left p-6 rounded-2xl border border-line bg-panel hover:border-teal/40 transition-all group">
+              <div className="flex justify-between items-start mb-3">
+                <${Badge} tone=${lesson.color === "blue" ? "blue" : "teal"}>Lesson ${lesson === LESSON_1 ? "1" : "2"}</${Badge}>
+                <span className="text-slate-500 text-xs">${lesson.sections.length} sections</span>
+              </div>
+              <h3 className="text-xl font-bold text-slate-50 mb-1 group-hover:text-teal transition-colors">${lesson.title}</h3>
+              <p className="text-sm text-slate-400 mb-4">${lesson.subtitle}</p>
+              <${ProgressBar} pct=${pct} tone=${lesson.color === "blue" ? "blue" : "teal"} />
+              <div className="text-xs text-slate-500 mt-2">${pct}% complete ${pct > 0 && pct < 100 ? "· Continue →" : pct === 100 ? "· Review →" : "· Start →"}</div>
+            </button>
+          `;
+        })}
+      </div>
+
+      <div className="grid sm:grid-cols-3 gap-4">
+        <button onClick=${() => goRoute("explore")} className="p-5 rounded-2xl border border-line bg-panel hover:border-amber/40 transition-all text-left">
+          <div className="text-2xl mb-2">🧪</div>
+          <div className="font-bold text-slate-50 text-sm">Explore Sandbox</div>
+          <div className="text-xs text-slate-500 mt-1">Ungraded — play with variables</div>
+        </button>
+        <button onClick=${() => goRoute("final")} className="p-5 rounded-2xl border border-line bg-panel hover:border-amber/40 transition-all text-left">
+          <div className="text-2xl mb-2">📝</div>
+          <div className="font-bold text-slate-50 text-sm">Final Knowledge Check</div>
+          <div className="text-xs text-slate-500 mt-1">${progress.finalCheck.done ? "Score: " + progress.finalCheck.score + "/" + progress.finalCheck.total : "10 mixed questions"}</div>
+        </button>
+        <button onClick=${() => goRoute("review")} className="p-5 rounded-2xl border border-line bg-panel hover:border-amber/40 transition-all text-left">
+          <div className="text-2xl mb-2">📚</div>
+          <div className="font-bold text-slate-50 text-sm">Quick Review</div>
+          <div className="text-xs text-slate-500 mt-1">Terms, formulas, common mistakes</div>
+        </button>
+      </div>
+
+      ${completedSections > 0 ? html`
+        <div className="text-center mt-8">
+          <button onClick=${() => { localStorage.removeItem(STORAGE_KEY); location.reload(); }} className="text-xs text-slate-600 hover:text-rose transition-colors">Reset all progress</button>
+        </div>
+      ` : null}
+    </div>
+  `;
+}
+
+/* =========================================================================
+   APP ROOT
+   ========================================================================= */
+
+function App() {
+  const [progress, setProgress] = useState(() => {
+    const saved = loadProgress();
+    return saved || defaultProgress();
+  });
+  const [route, setRoute] = useState("home"); // home | lesson | explore | final | review
+
+  useEffect(() => { saveProgress(progress); }, [progress]);
+
+  const goLesson = (lessonId) => {
+    setProgress(p => ({ ...p, lessonId, sectionIndex: p.lessonId === lessonId ? p.sectionIndex : 0 }));
+    setRoute("lesson");
+  };
+  const exitToHome = () => setRoute("home");
+
+  const activeLesson = LESSONS.find(l => l.id === progress.lessonId);
+  const lectureMode = progress.mode === "lecture";
+
+  return html`
+    <div className="min-h-screen flex flex-col">
+      <header className="border-b border-line bg-panel/70 backdrop-blur sticky top-0 z-10">
+        <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between">
+          <button onClick=${exitToHome} className="flex items-center gap-2 font-bold text-slate-100">
+            <span className="text-teal">◆</span> ICE Companion
+          </button>
+          <nav className="flex gap-1 text-sm">
+            <button onClick=${exitToHome} className=${"px-3 py-1.5 rounded-lg " + (route === "home" ? "bg-panel2 text-teal" : "text-slate-400 hover:text-slate-100")}>Home</button>
+            <button onClick=${() => setRoute("explore")} className=${"px-3 py-1.5 rounded-lg " + (route === "explore" ? "bg-panel2 text-teal" : "text-slate-400 hover:text-slate-100")}>Explore</button>
+            <button onClick=${() => setRoute("final")} className=${"px-3 py-1.5 rounded-lg " + (route === "final" ? "bg-panel2 text-teal" : "text-slate-400 hover:text-slate-100")}>Final Check</button>
+            <button onClick=${() => setRoute("review")} className=${"px-3 py-1.5 rounded-lg " + (route === "review" ? "bg-panel2 text-teal" : "text-slate-400 hover:text-slate-100")}>Review</button>
+          </nav>
+        </div>
+      </header>
+
+      <main className="flex-1 px-5 py-10">
+        ${route === "home" ? html`<${HomeView} progress=${progress} setProgress=${setProgress} goRoute=${setRoute} goLesson=${goLesson} />` : null}
+        ${route === "lesson" && activeLesson ? html`<${LessonView} lesson=${activeLesson} progress=${progress} setProgress=${setProgress} lectureMode=${lectureMode} onExit=${exitToHome} />` : null}
+        ${route === "explore" ? html`<${ExploreView} onExit=${exitToHome} />` : null}
+        ${route === "final" ? html`<${FinalCheckView} progress=${progress} setProgress=${setProgress} onExit=${exitToHome} />` : null}
+        ${route === "review" ? html`<${ReviewView} onExit=${exitToHome} />` : null}
+      </main>
+
+      <footer className="text-center text-xs text-slate-600 py-6 border-t border-line">
+        Interactive Lecture Companion · Progress saved locally in your browser · No account, no server required
+      </footer>
+    </div>
+  `;
+}
+
+const root = createRoot(document.getElementById("root"));
+root.render(html`<${App} />`);
+</script>
+</body>
+</html>
